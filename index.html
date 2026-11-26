@@ -340,6 +340,9 @@
     };
 
     const app = initializeApp(firebaseConfig);
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    const auth = getAuth(app);
+    await signInAnonymously(auth);
     const db = getFirestore(app);
     const notesRef = collection(db, "notas_rapidas");
 
