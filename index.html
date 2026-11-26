@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Notas Armazém</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon-192.png" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --urgent-bg: #fee2e2;
+      --urgent-text: #b91c1c;
+      --material-bg: #fef3c7;
+      --material-text: #b45309;
+      --geral-bg: #e0f2fe;
+      --geral-text: #0369a1;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: var(--text);
+      color: #ffffff;
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    header h1 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .status {
+      font-size: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #cbd5e1;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+    }
+
+    .dot.offline { background: #ef4444; }
+
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .composer {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font: inherit;
+      font-size: 1rem;
+      resize: none;
+      min-height: 76px;
+      color: var(--text);
+      background: #f8fafc;
+    }
+
+    textarea:focus {
+      outline: 2px solid var(--primary);
+      border-color: transparent;
+      background: #ffffff;
+    }
+
+    .composer-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tags {
+      display: flex;
+      gap: 6px;
+    }
+
+    .tag-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tag-btn.active[data-tag="urgente"] {
+      background: var(--urgent-bg);
+      color: var(--urgent-text);
+      border-color: transparent;
+    }
+
+    .tag-btn.active[data-tag="material"] {
+      background: var(--material-bg);
+      color: var(--material-text);
+      border-color: transparent;
+    }
+
+    .tag-btn.active[data-tag="geral"] {
+      background: var(--geral-bg);
+      color: var(--geral-text);
+      border-color: transparent;
+    }
+
+    .submit-btn {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .submit-btn:active { background: var(--primary-hover); }
+    .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .section-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-bottom: 24px;
+    }
+
+    .note-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .note-card.done {
+      opacity: 0.55;
+    }
+
+    .note-card.done .note-text {
+      text-decoration: line-through;
+    }
+
+    .check-btn {
+      width: 24px;
+      height: 24px;
+      min-width: 24px;
+      border-radius: 6px;
+      border: 2px solid #cbd5e1;
+      background: #ffffff;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 0.85rem;
+      color: #ffffff;
+      margin-top: 1px;
+    }
+
+    .note-card.done .check-btn {
+      background: #16a34a;
+      border-color: #16a34a;
+    }
+
+    .note-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .note-text {
+      font-size: 0.96rem;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .note-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+      text-transform: capitalize;
+    }
+
+    .badge.urgente { background: var(--urgent-bg); color: var(--urgent-text); }
+    .badge.material { background: var(--material-bg); color: var(--material-text); }
+    .badge.geral { background: var(--geral-bg); color: var(--geral-text); }
+
+    .delete-btn {
+      background: none;
+      border: none;
+      color: #94a3b8;
+      font-size: 1.1rem;
+      cursor: pointer;
+      padding: 2px 6px;
+    }
+
+    .delete-btn:hover { color: #ef4444; }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+      padding: 32px 16px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Notas de Armazém</h1>
+    <div class="status">
+      <span id="statusDot" class="dot"></span>
+      <span id="statusText">Ligado</span>
+    </div>
+  </header>
+
+  <main>
+    <form id="noteForm" class="composer">
+      <textarea
+        id="noteInput"
+        placeholder="Ex: Encomendar cabo 3G2.5, preparar material do cacifo 4..."
+        required
+      ></textarea>
+
+      <div class="composer-footer">
+        <div class="tags" role="group" aria-label="Categoria">
+          <button type="button" class="tag-btn active" data-tag="geral">Geral</button>
+          <button type="button" class="tag-btn" data-tag="material">Material</button>
+          <button type="button" class="tag-btn" data-tag="urgente">Urgente</button>
+        </div>
+
+        <button type="submit" id="submitBtn" class="submit-btn">Registar</button>
+      </div>
+    </form>
+
+    <div class="section-title">
+      <span>Pendentes no Dashboard</span>
+      <span id="pendingCount">0</span>
+    </div>
+
+    <div id="notesList" class="list">
+      <div class="empty">A carregar apontamentos...</div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      onSnapshot,
+      doc,
+      updateDoc,
+      deleteDoc,
+      query,
+      orderBy,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // Substituir pela mesma configuração da tua aplicação de gestão
+    const firebaseConfig = {
+      apiKey: "AIzaSyCJS8Ev4EZcUbIO0AA4ckw10w8lvkZ3U_8",
+      authDomain: "stock-f477e.firebaseapp.com",
+      projectId: "stock-f477e",
+      storageBucket: "O_TEU_PROJETO.appspot.com",
+      messagingSenderId: "000000000000",
+      appId: "1:000000000000:web:xxxxxxxxxxxx"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const notesRef = collection(db, "notas_rapidas");
+
+    const noteForm = document.getElementById("noteForm");
+    const noteInput = document.getElementById("noteInput");
+    const submitBtn = document.getElementById("submitBtn");
+    const notesList = document.getElementById("notesList");
+    const pendingCount = document.getElementById("pendingCount");
+    const statusDot = document.getElementById("statusDot");
+    const statusText = document.getElementById("statusText");
+    const tagButtons = document.querySelectorAll(".tag-btn");
+
+    let selectedTag = "geral";
+
+    // Seleção de categoria
+    tagButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        tagButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        selectedTag = btn.dataset.tag;
+      });
+    });
+
+    // Estado da ligação
+    function updateOnlineStatus() {
+      const online = navigator.onLine;
+      statusDot.classList.toggle("offline", !online);
+      statusText.textContent = online ? "Ligado" : "Sem rede";
+    }
+    window.addEventListener("online", updateOnlineStatus);
+    window.addEventListener("offline", updateOnlineStatus);
+    updateOnlineStatus();
+
+    // Enviar nota para a base de dados
+    noteForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const texto = noteInput.value.trim();
+      if (!texto) return;
+
+      submitBtn.disabled = true;
+      try {
+        await addDoc(notesRef, {
+          texto,
+          categoria: selectedTag,
+          concluida: false,
+          origem: "mobile-pwa",
+          criadoEm: serverTimestamp()
+        });
+        noteInput.value = "";
+        noteInput.focus();
+      } catch (err) {
+        console.error("Erro ao gravar nota:", err);
+        alert("Não foi possível gravar a nota. Verifica a ligação e as regras da BD.");
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    // Atalho: Ctrl+Enter para submeter rápido
+    noteInput.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        noteForm.requestSubmit();
+      }
+    });
+
+    // Escuta em tempo real
+    const q = query(notesRef, orderBy("criadoEm", "desc"));
+
+    onSnapshot(q, (snapshot) => {
+      notesList.innerHTML = "";
+      let pendentes = 0;
+
+      if (snapshot.empty) {
+        notesList.innerHTML = '<div class="empty">Sem apontamentos registados.</div>';
+        pendingCount.textContent = "0";
+        return;
+      }
+
+      snapshot.forEach((docSnap) => {
+        const data = docSnap.data();
+        if (!data.concluida) pendentes++;
+
+        const card = document.createElement("div");
+        card.className = `note-card ${data.concluida ? "done" : ""}`;
+
+        const checkBtn = document.createElement("button");
+        checkBtn.className = "check-btn";
+        checkBtn.title = "Marcar como concluída";
+        checkBtn.textContent = data.concluida ? "✓" : "";
+        checkBtn.addEventListener("click", () =>
+          updateDoc(doc(db, "notas_rapidas", docSnap.id), {
+            concluida: !data.concluida
+          })
+        );
+
+        const body = document.createElement("div");
+        body.className = "note-body";
+
+        const textEl = document.createElement("div");
+        textEl.className = "note-text";
+        textEl.textContent = data.texto;
+
+        const meta = document.createElement("div");
+        meta.className = "note-meta";
+
+        const badge = document.createElement("span");
+        badge.className = `badge ${data.categoria || "geral"}`;
+        badge.textContent = data.categoria || "geral";
+
+        const timeEl = document.createElement("span");
+        if (data.criadoEm?.toDate) {
+          timeEl.textContent = data.criadoEm.toDate().toLocaleString("pt-PT", {
+            day: "2-digit",
+            month: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit"
+          });
+        } else {
+          timeEl.textContent = "Agora";
+        }
+
+        meta.append(badge, timeEl);
+        body.append(textEl, meta);
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "delete-btn";
+        delBtn.title = "Apagar";
+        delBtn.textContent = "×";
+        delBtn.addEventListener("click", () =>
+          deleteDoc(doc(db, "notas_rapidas", docSnap.id))
+        );
+
+        card.append(checkBtn, body, delBtn);
+        notesList.appendChild(card);
+      });
+
+      pendingCount.textContent = String(pendentes);
+    });
+
+    // Registar Service Worker para instalação PWA
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(console.error);
+      });
+    }
+  </script>
+</body>
+</html>
