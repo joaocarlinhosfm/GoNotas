@@ -3,51 +3,105 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="theme-color" content="#f8fafc" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Notas Armazém</title>
+  <title>GoNotas — Notas de Armazém</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon-192.png" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <header>
-    <h1>Notas de Armazém</h1>
-    <div class="status">
-      <span id="statusDot" class="dot offline"></span>
-      <span id="statusText">A ligar...</span>
+    <div class="search-container">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="searchInput" class="search-input" placeholder="Pesquisar notas..." />
+      <div class="header-actions">
+        <button id="viewToggleBtn" class="icon-btn" title="Alternar vista">🎛️</button>
+        <div class="user-avatar" title="Operador de Armazém">OP</div>
+      </div>
+    </div>
+
+    <div class="app-meta">
+      <div class="app-title-group">
+        <h1>GoNotas</h1>
+        <span>Notas de Armazém</span>
+      </div>
+      <div class="status-badge">
+        <span id="statusDot" class="dot offline"></span>
+        <span id="statusText">A ligar...</span>
+        <span id="pendingCount" style="margin-left: 4px; color: var(--primary);">0</span>
+      </div>
+    </div>
+
+    <div class="filter-row" role="group" aria-label="Filtrar por categoria">
+      <button class="chip active" data-filter="all">Todos <span class="count" id="countAll">(0)</span></button>
+      <button class="chip" data-filter="urgente">🚨 Urgente <span class="count" id="countUrgente">(0)</span></button>
+      <button class="chip" data-filter="material">📦 Material <span class="count" id="countMaterial">(0)</span></button>
+      <button class="chip" data-filter="geral">📝 Geral <span class="count" id="countGeral">(0)</span></button>
     </div>
   </header>
 
   <main>
-    <form id="noteForm" class="composer">
-      <textarea
-        id="noteInput"
-        maxlength="1000"
-        placeholder="Ex: Encomendar cabo 3G2.5, preparar material do cacifo 4..."
-        required
-      ></textarea>
-
-      <div class="composer-footer">
-        <div class="tags" role="group" aria-label="Categoria">
-          <button type="button" class="tag-btn active" data-tag="geral">Geral</button>
-          <button type="button" class="tag-btn" data-tag="material">Material</button>
-          <button type="button" class="tag-btn" data-tag="urgente">Urgente</button>
-        </div>
-
-        <button type="submit" id="submitBtn" class="submit-btn">Registar</button>
-      </div>
-    </form>
-
-    <div class="section-title">
-      <span>Pendentes no Dashboard</span>
-      <span id="pendingCount">0</span>
-    </div>
-
-    <div id="notesList" class="list">
+    <div id="notesGrid" class="notes-grid">
       <div class="empty">A carregar apontamentos...</div>
     </div>
   </main>
+
+  <!-- Floating Action Button -->
+  <button id="openComposerBtn" class="fab" title="Nova Nota">
+    <span>+</span> Nova nota
+  </button>
+
+  <!-- Modal Composer (Criação Expandida) -->
+  <div id="composerModal" class="composer-modal">
+    <div class="composer-card">
+      <div class="composer-header">
+        <h2 class="composer-title">Novo Apontamento</h2>
+        <button id="closeComposerBtn" class="icon-btn">✕</button>
+      </div>
+      <form id="composerForm">
+        <textarea
+          id="composerInput"
+          class="composer-textarea"
+          maxlength="1000"
+          placeholder="Escreve aqui a tarefa, falta de material ou urgência..."
+          required
+        ></textarea>
+
+        <div class="composer-tags">
+          <button type="button" class="tag-option active" data-tag="geral">📝 Geral</button>
+          <button type="button" class="tag-option" data-tag="material">📦 Material</button>
+          <button type="button" class="tag-option" data-tag="urgente">🚨 Urgente</button>
+        </div>
+
+        <div class="composer-actions">
+          <button type="button" id="cancelComposerBtn" class="btn-secondary">Cancelar</button>
+          <button type="submit" id="submitComposerBtn" class="btn-primary">Registar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Barra Rápida Inferior -->
+  <div class="bottom-bar">
+    <form id="quickForm" class="quick-add-input-wrapper">
+      <span>+</span>
+      <input
+        type="text"
+        id="quickInput"
+        class="quick-add-input"
+        placeholder="Adicionar nota rápida..."
+        maxlength="1000"
+        required
+      />
+      <div class="quick-add-tags">
+        <button type="button" class="quick-tag-btn active" data-quick-tag="geral" title="Geral">📝</button>
+        <button type="button" class="quick-tag-btn" data-quick-tag="material" title="Material">📦</button>
+        <button type="button" class="quick-tag-btn" data-quick-tag="urgente" title="Urgente">🚨</button>
+      </div>
+      <button type="submit" id="quickSendBtn" class="send-btn" title="Enviar">➔</button>
+    </form>
+  </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -77,43 +131,101 @@
     const db = getDatabase(app);
     const notesRef = ref(db, "notas_rapidas");
 
-    const noteForm = document.getElementById("noteForm");
-    const noteInput = document.getElementById("noteInput");
-    const submitBtn = document.getElementById("submitBtn");
-    const notesList = document.getElementById("notesList");
-    const pendingCount = document.getElementById("pendingCount");
+    // Elementos DOM
+    const notesGrid = document.getElementById("notesGrid");
     const statusDot = document.getElementById("statusDot");
     const statusText = document.getElementById("statusText");
-    const tagButtons = document.querySelectorAll(".tag-btn");
+    const pendingCount = document.getElementById("pendingCount");
+    const searchInput = document.getElementById("searchInput");
+    const filterChips = document.querySelectorAll(".chip");
+
+    // Modal Composer
+    const openComposerBtn = document.getElementById("openComposerBtn");
+    const closeComposerBtn = document.getElementById("closeComposerBtn");
+    const cancelComposerBtn = document.getElementById("cancelComposerBtn");
+    const composerModal = document.getElementById("composerModal");
+    const composerForm = document.getElementById("composerForm");
+    const composerInput = document.getElementById("composerInput");
+    const submitComposerBtn = document.getElementById("submitComposerBtn");
+    const composerTagButtons = document.querySelectorAll(".tag-option");
+
+    // Barra Rápida Inferior
+    const quickForm = document.getElementById("quickForm");
+    const quickInput = document.getElementById("quickInput");
+    const quickTagButtons = document.querySelectorAll(".quick-tag-btn");
+    const quickSendBtn = document.getElementById("quickSendBtn");
 
     const VALID_TAGS = new Set(["geral", "material", "urgente"]);
-    let selectedTag = "geral";
+    let currentFilter = "all";
+    let currentSearch = "";
+    let selectedComposerTag = "geral";
+    let selectedQuickTag = "geral";
+    let allNotes = [];
     let isInitialized = false;
-    let unsubscribeNotes = null;
-    let unsubscribeConnected = null;
 
-    // Registar Service Worker imediatamente (sem ficar bloqueado pela autenticação)
+    // Registar Service Worker
     if ("serviceWorker" in navigator) {
-      const registerSW = () => {
-        navigator.serviceWorker.register("./sw.js").catch((err) => {
-          console.error("Erro ao registar Service Worker:", err);
-        });
-      };
-
-      if (document.readyState === "complete") {
-        registerSW();
-      } else {
-        window.addEventListener("load", registerSW);
-      }
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(console.error);
+      });
     }
 
-    // Seleção de categoria
-    tagButtons.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        tagButtons.forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        selectedTag = VALID_TAGS.has(btn.dataset.tag) ? btn.dataset.tag : "geral";
+    // Modal toggle
+    const openModal = () => {
+      composerModal.classList.add("active");
+      composerInput.focus();
+    };
+    const closeModal = () => {
+      composerModal.classList.remove("active");
+      composerForm.reset();
+      selectedComposerTag = "geral";
+      updateComposerTagUI();
+    };
+    openComposerBtn.addEventListener("click", openModal);
+    closeComposerBtn.addEventListener("click", closeModal);
+    cancelComposerBtn.addEventListener("click", closeModal);
+
+    // Tags no Composer
+    const updateComposerTagUI = () => {
+      composerTagButtons.forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tag === selectedComposerTag);
       });
+    };
+    composerTagButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        selectedComposerTag = VALID_TAGS.has(btn.dataset.tag) ? btn.dataset.tag : "geral";
+        updateComposerTagUI();
+      });
+    });
+
+    // Tags na barra rápida
+    const updateQuickTagUI = () => {
+      quickTagButtons.forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.quickTag === selectedQuickTag);
+      });
+    };
+    quickTagButtons.forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        selectedQuickTag = VALID_TAGS.has(btn.dataset.quickTag) ? btn.dataset.quickTag : "geral";
+        updateQuickTagUI();
+      });
+    });
+
+    // Filtros
+    filterChips.forEach(chip => {
+      chip.addEventListener("click", () => {
+        filterChips.forEach(c => c.classList.remove("active"));
+        chip.classList.add("active");
+        currentFilter = chip.dataset.filter;
+        renderNotes();
+      });
+    });
+
+    // Pesquisa
+    searchInput.addEventListener("input", (e) => {
+      currentSearch = e.target.value.toLowerCase().trim();
+      renderNotes();
     });
 
     function setConnectionStatus(online, label) {
@@ -131,135 +243,137 @@
       });
     }
 
-    function renderNotes(snapshot) {
-      notesList.innerHTML = "";
+    const tagEmoji = { urgente: "🚨", material: "📦", geral: "📝" };
 
-      if (!snapshot.exists()) {
-        notesList.innerHTML = '<div class="empty">Sem apontamentos registados.</div>';
-        pendingCount.textContent = "0";
+    function renderNotes() {
+      notesGrid.innerHTML = "";
+
+      let filtered = allNotes.filter(n => {
+        const matchesFilter = currentFilter === "all" || n.categoria === currentFilter;
+        const matchesSearch = !currentSearch || n.texto.toLowerCase().includes(currentSearch);
+        return matchesFilter && matchesSearch;
+      });
+
+      // Contagens globais para os chips
+      let countUrgente = allNotes.filter(n => n.categoria === "urgente" && !n.concluida).length;
+      let countMaterial = allNotes.filter(n => n.categoria === "material" && !n.concluida).length;
+      let countGeral = allNotes.filter(n => n.categoria === "geral" && !n.concluida).length;
+      let countPendentes = allNotes.filter(n => !n.concluida).length;
+
+      document.getElementById("countAll").textContent = `(${countPendentes})`;
+      document.getElementById("countUrgente").textContent = `(${countUrgente})`;
+      document.getElementById("countMaterial").textContent = `(${countMaterial})`;
+      document.getElementById("countGeral").textContent = `(${countGeral})`;
+      pendingCount.textContent = `${countPendentes} Pendentes`;
+
+      if (filtered.length === 0) {
+        notesGrid.innerHTML = `<div class="empty">${currentSearch ? "Nenhuma nota encontrada." : "Sem apontamentos registados."}</div>`;
         return;
       }
 
-      const items = [];
-      snapshot.forEach((childSnap) => {
-        const val = childSnap.val();
-        if (val && typeof val === "object") {
-          items.push({ id: childSnap.key, ...val });
-        }
-      });
-
-      // Mais recentes primeiro
-      items.sort((a, b) => (b.criadoEm || 0) - (a.criadoEm || 0));
-
-      let pendentes = 0;
-
-      items.forEach((data) => {
-        if (!data.concluida) pendentes++;
-
+      filtered.forEach(data => {
         const categoria = VALID_TAGS.has(data.categoria) ? data.categoria : "geral";
-
         const card = document.createElement("div");
-        card.className = `note-card ${data.concluida ? "done" : ""}`;
+        card.className = `note-card ${categoria} ${data.concluida ? "done" : ""}`;
+
+        const headerDiv = document.createElement("div");
+        headerDiv.className = "note-card-header";
+
+        const badge = document.createElement("span");
+        badge.className = "badge";
+        badge.textContent = `${tagEmoji[categoria] || "📝"} ${categoria}`;
 
         const checkBtn = document.createElement("button");
         checkBtn.type = "button";
-        checkBtn.className = "check-btn";
-        checkBtn.title = data.concluida ? "Marcar como pendente" : "Marcar como concluída";
+        checkBtn.className = "card-checkbox";
+        checkBtn.title = data.concluida ? "Marcar pendente" : "Marcar concluída";
         checkBtn.textContent = data.concluida ? "✓" : "";
-        checkBtn.addEventListener("click", async () => {
+        checkBtn.addEventListener("click", async (e) => {
+          e.stopPropagation();
           checkBtn.disabled = true;
           try {
-            await update(ref(db, `notas_rapidas/${data.id}`), {
-              concluida: !data.concluida
-            });
+            await update(ref(db, `notas_rapidas/${data.id}`), { concluida: !data.concluida });
           } catch (err) {
-            console.error("Erro ao atualizar nota:", err);
-            alert("Não foi possível atualizar a nota.");
+            console.error(err);
+            alert("Não foi possível atualizar.");
           } finally {
             checkBtn.disabled = false;
           }
         });
 
-        const body = document.createElement("div");
-        body.className = "note-body";
+        headerDiv.append(badge, checkBtn);
 
-        const textEl = document.createElement("div");
-        textEl.className = "note-text";
-        textEl.textContent = data.texto || "";
+        const bodyDiv = document.createElement("div");
+        bodyDiv.className = "note-card-body";
+        bodyDiv.textContent = data.texto;
 
-        const meta = document.createElement("div");
-        meta.className = "note-meta";
-
-        const badge = document.createElement("span");
-        badge.className = `badge ${categoria}`;
-        badge.textContent = categoria;
+        const footerDiv = document.createElement("div");
+        footerDiv.className = "note-card-footer";
 
         const timeEl = document.createElement("span");
+        timeEl.className = "note-time";
         timeEl.textContent = formatDate(data.criadoEm);
 
-        meta.append(badge, timeEl);
-        body.append(textEl, meta);
+        const actionsDiv = document.createElement("div");
+        actionsDiv.className = "card-actions";
 
         const delBtn = document.createElement("button");
         delBtn.type = "button";
-        delBtn.className = "delete-btn";
+        delBtn.className = "card-action-btn";
         delBtn.title = "Apagar";
-        delBtn.textContent = "×";
-        delBtn.addEventListener("click", async () => {
+        delBtn.textContent = "🗑️";
+        delBtn.addEventListener("click", async (e) => {
+          e.stopPropagation();
           if (!confirm("Apagar este apontamento?")) return;
           delBtn.disabled = true;
           try {
             await remove(ref(db, `notas_rapidas/${data.id}`));
           } catch (err) {
-            console.error("Erro ao apagar nota:", err);
-            alert("Não foi possível apagar a nota.");
+            console.error(err);
+            alert("Erro ao apagar.");
             delBtn.disabled = false;
           }
         });
 
-        card.append(checkBtn, body, delBtn);
-        notesList.appendChild(card);
-      });
+        actionsDiv.append(delBtn);
+        footerDiv.append(timeEl, actionsDiv);
 
-      pendingCount.textContent = String(pendentes);
+        card.append(headerDiv, bodyDiv, footerDiv);
+        notesGrid.appendChild(card);
+      });
     }
 
     function startRealtimeListeners() {
-      if (unsubscribeConnected) unsubscribeConnected();
-      if (unsubscribeNotes) unsubscribeNotes();
-
-      const connectedRef = ref(db, ".info/connected");
-      unsubscribeConnected = onValue(connectedRef, (snap) => {
+      onValue(ref(db, ".info/connected"), (snap) => {
         const connected = snap.val() === true;
         setConnectionStatus(connected, connected ? "Ligado" : "Sem ligação");
       });
 
       const notesQuery = query(notesRef, orderByChild("criadoEm"));
-      unsubscribeNotes = onValue(
-        notesQuery,
-        (snapshot) => {
-          renderNotes(snapshot);
-        },
-        (err) => {
-          console.error("Erro ao ler notas:", err);
-          notesList.innerHTML =
-            '<div class="empty">Erro ao carregar apontamentos. Verifica as regras de leitura da BD.</div>';
-        }
-      );
+      onValue(notesQuery, (snapshot) => {
+        const items = [];
+        snapshot.forEach((childSnap) => {
+          const val = childSnap.val();
+          if (val && typeof val === "object") {
+            items.push({ id: childSnap.key, ...val });
+          }
+        });
+        items.sort((a, b) => (b.criadoEm || 0) - (a.criadoEm || 0));
+        allNotes = items;
+        renderNotes();
+      }, (err) => {
+        console.error(err);
+        notesGrid.innerHTML = '<div class="empty">Erro ao carregar apontamentos.</div>';
+      });
     }
 
     async function initFirebase() {
       if (!navigator.onLine) {
         setConnectionStatus(false, "Sem rede");
-        if (!isInitialized) {
-          notesList.innerHTML =
-            '<div class="empty">Sem ligação à internet. A sincronização retoma assim que houver rede.</div>';
-        }
+        notesGrid.innerHTML = '<div class="empty">Sem ligação à internet. Sincronização automática pendente.</div>';
         return;
       }
-
       setConnectionStatus(false, "A ligar...");
-
       try {
         if (!auth.currentUser) {
           await signInAnonymously(auth);
@@ -267,66 +381,58 @@
         isInitialized = true;
         startRealtimeListeners();
       } catch (err) {
-        console.error("Erro na autenticação anónima:", err);
-        setConnectionStatus(false, "Erro de ligação");
-        notesList.innerHTML =
-          '<div class="empty">Não foi possível ligar ao Firebase. Confirma se o login anónimo está ativo.</div>';
+        console.error("Autenticação falhou:", err);
+        setConnectionStatus(false, "Erro de rede");
       }
     }
 
-    window.addEventListener("online", () => {
-      if (!isInitialized) {
-        initFirebase();
-      }
-    });
+    window.addEventListener("online", () => { if (!isInitialized) initFirebase(); });
+    window.addEventListener("offline", () => setConnectionStatus(false, "Sem rede"));
 
-    window.addEventListener("offline", () => {
-      setConnectionStatus(false, "Sem rede");
-    });
+    const submitNote = async (texto, categoria) => {
+      await push(notesRef, {
+        texto,
+        categoria,
+        concluida: false,
+        origem: "mobile-pwa",
+        criadoEm: serverTimestamp()
+      });
+    };
 
-    // Enviar nota para a Realtime Database
-    noteForm.addEventListener("submit", async (e) => {
+    // Submissão do Modal Composer
+    composerForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const texto = noteInput.value.trim();
+      const texto = composerInput.value.trim();
       if (!texto) return;
 
-      if (texto.length > 1000) {
-        alert("A nota não pode ultrapassar 1000 caracteres.");
-        return;
-      }
-
-      submitBtn.disabled = true;
+      submitComposerBtn.disabled = true;
       try {
-        if (!auth.currentUser) {
-          await signInAnonymously(auth);
-          if (!isInitialized) {
-            isInitialized = true;
-            startRealtimeListeners();
-          }
-        }
-
-        await push(notesRef, {
-          texto,
-          categoria: selectedTag,
-          concluida: false,
-          origem: "mobile-pwa",
-          criadoEm: serverTimestamp()
-        });
-
-        noteInput.value = "";
-        noteInput.focus();
+        await submitNote(texto, selectedComposerTag);
+        closeModal();
       } catch (err) {
-        console.error("Erro ao gravar nota:", err);
-        alert("Não foi possível gravar a nota. Verifica a ligação e as regras da BD.");
+        console.error(err);
+        alert("Erro ao registar nota.");
       } finally {
-        submitBtn.disabled = false;
+        submitComposerBtn.disabled = false;
       }
     });
 
-    // Atalho: Ctrl+Enter para submeter rápido
-    noteInput.addEventListener("keydown", (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-        noteForm.requestSubmit();
+    // Submissão da Barra Rápida Inferior
+    quickForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const texto = quickInput.value.trim();
+      if (!texto) return;
+
+      quickSendBtn.disabled = true;
+      try {
+        await submitNote(texto, selectedQuickTag);
+        quickInput.value = "";
+        quickInput.blur();
+      } catch (err) {
+        console.error(err);
+        alert("Erro ao registar nota rápida.");
+      } finally {
+        quickSendBtn.disabled = false;
       }
     });
 
