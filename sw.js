@@ -1,4 +1,4 @@
-const CACHE_NAME = 'notas-armazem-v3';
+const CACHE_NAME = 'notas-armazem-v4';
 const ASSETS = ['./', './index.html', './styles.css', './manifest.json'];
 
 self.addEventListener('install', (event) => {
